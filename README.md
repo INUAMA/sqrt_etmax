@@ -56,6 +56,40 @@ valor_T100 = dist.ppf(probabilidad_no_excedencia)
 
 print(f"Precipitación para T={T} años: {valor_T100:.2f} mm")
 ```
+
+### 2. Comparar dos ajustes sobre la misma serie
+
+Para comparar los métodos, ajusta ambos a los mismos datos y calcula
+los cuantiles para las mismas probabilidades de no excedencia. Cada
+columna corresponde a un periodo de retorno de 10, 100 o 1000 años.
+
+```python
+import numpy as np
+from sqrt_etmax import sqrt_etmax
+
+# Serie sintética de máximos anuales de precipitación (mm)
+rng = np.random.default_rng(42)
+datos = rng.gamma(shape=5, scale=15, size=50)
+periodos = np.array([10, 100, 1000])
+probabilidades = 1 - 1 / periodos
+
+ajustes = {
+    "L-momentos": sqrt_etmax.fit_lmoments(datos),
+    "Máxima verosimilitud": sqrt_etmax.fit_custom(datos),
+}
+print("T (años):", periodos)
+for nombre, (k, alpha) in ajustes.items():
+    modelo = sqrt_etmax.freeze_params(k, alpha)
+    print(nombre, " (mm): ", modelo.ppf(probabilidades).round(2), sep="")
+```
+
+Usa `fit_lmoments()` para reproducir los dos primeros L-momentos de la
+muestra. El método busca `k` numéricamente y calcula `alpha` a partir
+del primer L-momento. Usa `fit_custom()` si el criterio es la máxima
+verosimilitud: el ajuste usa Nelder-Mead y tiene en cuenta la masa
+puntual en cero. Con solo 50 máximos anuales, los cuantiles de 100 y
+1000 años son extrapolaciones, no valores observados.
+
 ## Muestras para los métodos de ajuste
 
 `fit_custom()` y `fit_lmoments()` comparten la normalización y

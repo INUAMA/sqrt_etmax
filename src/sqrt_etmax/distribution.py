@@ -268,6 +268,12 @@ class sqrt_etmax_gen(rv_continuous):
 
         Raises:
             ValueError: Si la muestra o los parámetros no son válidos.
+
+        Examples:
+            >>> muestra = [0.0, 3.5, 6.2]
+            >>> log_lik = sqrt_etmax.log_likelihood(muestra, k=2.0, alpha=0.7)
+            >>> bool(np.isfinite(log_lik))
+            True
         """
         data = _validate_sample(
             data, min_size=1, require_variation=False
@@ -279,8 +285,7 @@ class sqrt_etmax_gen(rv_continuous):
 
     def fit_custom(self, data):
         """
-        Método de ajuste robusto usando optimización directa de Log-Likelihood.
-        El método.fit() genérico de Scipy puede fallar con esta función no estándar.
+        Estima k y alpha por máxima verosimilitud mediante Nelder-Mead.
 
         Args:
             data (array_like): Muestra unidimensional de al menos dos
@@ -289,7 +294,8 @@ class sqrt_etmax_gen(rv_continuous):
 
         Returns:
             numpy.ndarray: Parámetros [k, alpha] estimados.
-        Notas:
+
+        Notes:
             Los ceros exactos aportan -k a la log-verosimilitud,
             correspondiente a P(X=0) = exp(-k). Los valores positivos
             aportan su log-densidad.
@@ -297,13 +303,19 @@ class sqrt_etmax_gen(rv_continuous):
             Este ajuste no interpreta los ceros como datos ausentes,
             censurados o redondeados. No realiza reintentos automáticos.
             Un resultado aceptado no garantiza un máximo global
-            de la verosimilitud..
+            de la verosimilitud.
 
         Raises:
             RuntimeError: Si el optimizador no converge, devuelve
                 parámetros no finitos o no positivos, o el valor
                 final del objetivo no es finito.
             ValueError: Si la muestra incumple el contrato de entrada.
+
+        Examples:
+            >>> datos = [45.2, 56.1, 38.9, 78.4, 62.0, 41.5, 92.3, 55.6]
+            >>> k, alpha = sqrt_etmax.fit_custom(datos)
+            >>> dist = sqrt_etmax.freeze_params(k, alpha)
+            >>> cuantil_100 = dist.ppf(1 - 1 / 100)
         """
         data = _validate_sample(data)
 
@@ -423,6 +435,12 @@ class sqrt_etmax_gen(rv_continuous):
             RuntimeError: Si τ₂ muestral queda fuera del rango numérico
                 utilizado por el intervalo de búsqueda de k, o si
                 brentq no converge.
+
+        Examples:
+            >>> datos = [45.2, 56.1, 38.9, 78.4, 62.0, 41.5, 92.3, 55.6]
+            >>> k, alpha = sqrt_etmax.fit_lmoments(datos)
+            >>> dist = sqrt_etmax.freeze_params(k, alpha)
+            >>> cuantiles = dist.ppf([0.9, 0.99, 0.999])
         """
         data = _validate_sample(data)
         n = len(data)
